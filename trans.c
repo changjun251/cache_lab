@@ -22,6 +22,80 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
 char transpose_submit_desc[] = "Transpose submission";
 void transpose_submit(int M, int N, int A[N][M], int B[M][N])
 {
+    int tp_arr[8];
+    if (M == 32 && N == 32) {
+        for (int i = 0; i < 32; i += 8) {
+	    for (int j = 0; j < 32; j+= 8) {
+	        for (int r = 0; r < 8; r++) {
+		    for (int k = 0; k < 8; k++) {
+		        tp_arr[k] = A[i + r][j + k];
+		    }
+		    for (int k = 0; k < 8; k++) {
+		        B[j + k][i + r] = tp_arr[k];
+		    }
+		}
+	    }
+	} 
+    }
+
+    if (M == 64 && N == 64) {
+        for (int i = 0; i < 64; i += 8) {
+	    for (int j = 0; j < 64; j += 8) {
+	        //从(i,j)开始转置。
+		for (int r = 0; r < 4; r++) {
+		    for (int k = 0; k < 8; k++) {
+		        tp_arr[k] = A[i + r][j + k];
+		    }
+		    for (int k = 0; k < 4; k++) {
+		        B[j + k][i + r] = tp_arr[k];
+		    }
+		    for (int k = 0; k < 4; k++) {
+		        B[j + k][i + 4 + r] = tp_arr[k + 4];
+		    }
+		}
+
+		for (int r = 0; r < 4; r++) {
+		    for (int k = 0; k < 4;k++) {
+		        tp_arr[k] = B[j + r][i + 4 + k];	
+		    }
+		    for (int k = 0; k < 4; k++) {
+		        B[j + r][i + 4 + k] = A[i + 4 + k][j + r];
+		    }
+		    for (int k = 0; k < 4; k++) {
+		        B[j + 4 + r][i + k] = tp_arr[k];
+		    }
+		}
+
+		for (int r = 0; r < 4; r++) {
+		    for (int k = 0; k < 4; k++) {
+		        B[j + 4 + k][i + 4 + r] = A[i + 4 + r][j + 4 + k];
+		    }
+		}
+	    }
+	} 
+    }
+
+    if (M == 61 && N == 67) {
+        for (int i = 0; i < 67; i += 8) {
+	    for (int j = 0; j < 61; j += 8) {
+	        int r, c;
+		r = 8; 
+		c = 8;
+		if (i == 64) r = 3;
+		if (j == 56) c = 5;
+
+		for (int k = 0; k < r; k++) {
+		    for (int l = 0; l < c; l++) {
+		        tp_arr[l] = A[i + k][j + l];
+		    }
+		    for (int l = 0; l < c; l++) {
+		        B[j + l][i + k] = tp_arr[l];
+		    }
+		}
+	    }
+	}
+    
+    }
 }
 
 /*
