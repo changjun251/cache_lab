@@ -58,8 +58,60 @@ static void usage(const char *prog)
  */
 static void access_cache(uint64_t addr)
 {
-    (void)addr;
-    (void)tick;
+    //uint64_t bias = (1 << (b - 1)) & addr;
+    uint64_t s_id;
+    if (s >= 1) {
+    	s_id = (addr >> b) & ((1ULL << s) - 1);
+    }
+    else{
+        s_id = 0;
+    }    
+    uint64_t t;
+    t = (addr >> (b + s));
+    if (b + s == 64) t = 0;//这时组下标和偏移量已经占满了整个数组，没有标记位了，可以认为所有的标记都是0.
+    uint64_t base = E * s_id;
+    int can_hit = 0;
+    int has_zero = 0;
+    uint64_t zero_id = -1;
+    uint64_t min_lru = tick + 1;
+    uint64_t min_id = -1;
+    for (int i = 0; i < E;i++) {
+        if (cache[base + i].valid && cache[base + i].tag == t) {
+	    can_hit = 1;
+	    hits += 1;
+	    cache[base + i].last_used = tick;
+	    tick++;
+	    if (verbose) printf(" hit");
+	    return;
+	}
+	if (cache[base + i].valid && cache[base + i].last_used < min_lru) {
+	    min_lru = cache[base + i].last_used;
+	    min_id = i;
+	}
+
+	if (!has_zero && !cache[base + i].valid) {
+	    has_zero = 1;
+	    zero_id = i;
+	}
+    }
+    if (!can_hit) {
+        if (has_zero) {
+	    cache[base + zero_id].valid = 1;
+	    cache[base + zero_id].tag = t;
+	    cache[base + zero_id].last_used = tick;
+	    misses += 1;
+	    if (verbose) printf(" miss");
+	}
+	else {
+	    cache[base + min_id].tag = t;
+	    cache[base + min_id].last_used = tick;
+	    misses += 1;
+	    evictions += 1;
+	    if (verbose) printf(" miss eviction");
+	}
+    }
+    tick++; //可以推测出来，tick表示时间，填入LRU。
+
 }
 
 /* replay - run every data access in the trace through the cache */
