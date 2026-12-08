@@ -22,23 +22,35 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < M; j++) {
+            C[i][j] = 0;
+        }
+    }
     int a_tp[8]; //temporary for a;
     int c_tp[8]; //temporary
-    for (int i = 0; i < N; i += 8) {
-        for (int j = 0; j < M; j += 8) {
-	    for (int r = 0; r < 8; r++) {
-	        for (int k = 0; k < 8; c++) {
-		    a_tp[k] = A[i + r][j + k]; 
-		    c_tp[k] = 0;
-		}
-		for (int k = 0; k < 8; c++) {
-		    for (int c = 0; c < 8; c++) {
-		        c_tp[k] += a_tp[k] * B[		    }
-		}
-	    }
-	
-	}
-    
+    int r, c;
+    for (int k = 0; k < N; k += 8) {
+        for (int i = 0; i < M; i += 8) {
+            for (int j = 0; j < N; j += 8) {
+                for (r = 0; r < 8; r++) {
+                    for (c = 0; c < 8; c++) {
+                        a_tp[c] = A[i + r][k + c];
+                        c_tp[c] = 0;
+                    }
+                    for (c = 0; c < 8; c++) {
+                        for (int l = 0; l < 8; l++) {
+                            c_tp[l] += a_tp[c] * B[k + c][j + l];
+                        }
+                    }
+                    
+                    //记录c_tp[l]到C上：
+                    for (int l = 0; l < 8; l++) {
+                        C[i + r][j + l] += c_tp[l];
+                    }
+                }
+            }
+        }
     }
 
 }
