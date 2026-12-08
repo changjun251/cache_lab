@@ -15,21 +15,6 @@ void solve(void)
     while (b < 31 && cache_load(1u << b))
         b++;
     
-    int tp = b + 1;//temp
-    while (tp <= 31) {
-	cache_load(1u << tp);    
-        tp++;
-    }
-    
-    for (i = 0; i < 16; i++) {
-        cache_load(i << 28);
-    }
-
-    tp = b + 1;//重新更新tp。
-    while (tp <= 31 && cache_load(1u << tp)) {
-        tp++;		    
-    }
-    int s = tp - b;
     int plc, E; //policy;
     
     int full = 0;
@@ -48,6 +33,30 @@ void solve(void)
     }    
     if (!full) {
         E = 16;
+    }
+
+    int s = -1;
+
+    for (int cadi = 1; cadi <= 9; cadi++) {
+        int shift = b + cadi;
+        int conflict = 0;
+        cache_flush();
+
+    	for (uint32_t k = 0; k <= (uint32_t)E; k++) {
+	    cache_load(k << shift);
+    	}
+
+    	for (uint32_t k = 0; k <= (uint32_t)E; k++) {
+            if (!cache_load(k << shift)) {
+                conflict = 1;
+                break;
+            }
+        }
+
+        if (conflict) {
+            s = cadi;
+            break;
+    	}
     }
 
     //计算write_allocate.
